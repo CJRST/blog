@@ -1,0 +1,82 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: blog-db
+    environment:
+      POSTGRES_DB: blog
+      POSTGRES_USER: blog
+      POSTGRES_PASSWORD: blog123
+    volumes:
+      - blog_db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    container_name: blog-redis
+    ports:
+      - "6379:6379"
+
+  minio:
+    image: minio/minio:RELEASE.2025-01-20T14-49-07Z
+    container_name: blog-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - blog_minio_data:/data
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: blog-api
+    depends_on:
+      - db
+      - redis
+      - minio
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/blog
+      DB_USERNAME: blog
+      DB_PASSWORD: blog123
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: replace-with-64-char-secret-replace-with-64-char-secret-1234567890
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_BUCKET: blog-assets
+      MINIO_PUBLIC_BASE_URL: http://localhost:9000
+    ports:
+      - "8080:8080"
+
+  web:
+    build:
+      context: ../../../ui/Blog-ui
+      dockerfile: Dockerfile
+    container_name: blog-web
+    depends_on:
+      - api
+    environment:
+      NUXT_PUBLIC_API_BASE: /CJR/V1
+    ports:
+      - "3000:3000"
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: blog-nginx
+    depends_on:
+      - api
+      - web
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "80:80"
+
+volumes:
+  blog_db_data:
+  blog_minio_data:

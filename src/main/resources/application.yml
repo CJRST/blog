@@ -1,0 +1,53 @@
+spring:
+  application:
+    name: blog
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/blog}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:blog123}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      repositories:
+        enabled: false
+
+server:
+  port: ${SERVER_PORT:8080}
+
+blog:
+  jwt:
+    secret: ${JWT_SECRET:replace-with-64-char-secret-replace-with-64-char-secret-1234567890}
+    expiration-minutes: ${JWT_EXPIRE_MINUTES:180}
+    issuer: ${JWT_ISSUER:cjr-blog}
+  storage:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    bucket: ${MINIO_BUCKET:blog-assets}
+    secure: false
+    public-base-url: ${MINIO_PUBLIC_BASE_URL:http://localhost:9000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
